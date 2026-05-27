@@ -6,6 +6,7 @@ project(tree-sitter-bash
         HOMEPAGE_URL "https://github.com/tree-sitter/tree-sitter-bash"
         LANGUAGES C)
 
+option(IGNORE_GRAMMAR_UPDATES "Do not run the command to regenerate parser.c" OFF)
 option(BUILD_SHARED_LIBS "Build using shared libraries" ON)
 option(TREE_SITTER_REUSE_ALLOCATOR "Reuse the library allocator" OFF)
 
@@ -15,14 +16,16 @@ if(NOT ${TREE_SITTER_ABI_VERSION} MATCHES "^[0-9]+$")
     message(FATAL_ERROR "TREE_SITTER_ABI_VERSION must be an integer")
 endif()
 
-find_program(TREE_SITTER_CLI tree-sitter DOC "Tree-sitter CLI")
+if(NOT IGNORE_GRAMMAR_UPDATES)
+  find_program(TREE_SITTER_CLI tree-sitter DOC "Tree-sitter CLI")
 
-add_custom_command(OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/src/parser.c"
-                   DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/grammar.json"
-                   COMMAND "${TREE_SITTER_CLI}" generate src/grammar.json
-                            --abi=${TREE_SITTER_ABI_VERSION}
-                   WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-                   COMMENT "Generating parser.c")
+  add_custom_command(OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/src/parser.c"
+                     DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/grammar.json"
+                     COMMAND "${TREE_SITTER_CLI}" generate src/grammar.json
+                              --abi=${TREE_SITTER_ABI_VERSION}
+                     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+                     COMMENT "Generating parser.c")
+endif()
 
 add_library(tree-sitter-bash src/parser.c)
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/src/scanner.c)
